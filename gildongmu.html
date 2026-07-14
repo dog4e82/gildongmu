@@ -1,0 +1,1449 @@
+<title>길동무 — 이동약자 경로 시뮬레이터</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#F2F5F9; --surface:#FFFFFF; --surface2:#EBF0F6; --border:#D9E0E9;
+  --ink:#1A2330; --ink2:#5B6878; --ink3:#8B97A6;
+  --accent:#1668D9; --accent-soft:rgba(22,104,217,.12);
+  --good:#0FA86F; --warn:#A96A00; --warn-bg:rgba(255,180,50,.16);
+  --danger:#D9432F; --danger-bg:rgba(217,67,47,.12);
+  --chip:#EEF2F7; --track:#E3E9F0;
+  --shadow:0 1px 2px rgba(20,30,50,.06),0 8px 24px rgba(20,30,50,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1116; --surface:#151B23; --surface2:#1C242E; --border:#2A3341;
+    --ink:#E9EEF5; --ink2:#9AA7B8; --ink3:#66707E;
+    --accent:#3B87F0; --accent-soft:rgba(59,135,240,.16);
+    --good:#2BC98F; --warn:#E8A93D; --warn-bg:rgba(232,169,61,.14);
+    --danger:#F06A57; --danger-bg:rgba(240,106,87,.14);
+    --chip:#1D2631; --track:#232D39;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.32);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#F2F5F9; --surface:#FFFFFF; --surface2:#EBF0F6; --border:#D9E0E9;
+  --ink:#1A2330; --ink2:#5B6878; --ink3:#8B97A6;
+  --accent:#1668D9; --accent-soft:rgba(22,104,217,.12);
+  --good:#0FA86F; --warn:#A96A00; --warn-bg:rgba(255,180,50,.16);
+  --danger:#D9432F; --danger-bg:rgba(217,67,47,.12);
+  --chip:#EEF2F7; --track:#E3E9F0;
+  --shadow:0 1px 2px rgba(20,30,50,.06),0 8px 24px rgba(20,30,50,.07);
+}
+:root[data-theme="dark"]{
+  --bg:#0E1116; --surface:#151B23; --surface2:#1C242E; --border:#2A3341;
+  --ink:#E9EEF5; --ink2:#9AA7B8; --ink3:#66707E;
+  --accent:#3B87F0; --accent-soft:rgba(59,135,240,.16);
+  --good:#2BC98F; --warn:#E8A93D; --warn-bg:rgba(232,169,61,.14);
+  --danger:#F06A57; --danger-bg:rgba(240,106,87,.14);
+  --chip:#1D2631; --track:#232D39;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.32);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1440px;margin:0 auto;padding:14px 16px 28px}
+header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:6px 2px 14px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand .logo svg{display:block}
+.brand h1{font-size:19px;margin:0;letter-spacing:-.02em}
+.brand .sub{display:block;font-size:12px;font-weight:400;color:var(--ink2);letter-spacing:0;margin-top:-2px}
+.profiles{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--border);background:var(--chip);color:var(--ink2);
+  border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:background .15s,color .15s,border-color .15s;
+}
+.chip:hover{border-color:var(--ink3)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--border);background:var(--surface);color:var(--ink);
+  border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+  transition:background .15s,border-color .15s;
+}
+.btn:hover{border-color:var(--ink3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.palettebar{
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;
+  padding:9px 12px;margin-bottom:12px;font-size:12px;
+}
+.palettebar[hidden]{display:none}
+.palettebar .plabel{color:var(--ink2);font-weight:600;margin-right:4px}
+.pchip{
+  display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;
+  background:var(--surface);color:var(--ink2);padding:5px 9px;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:inherit;
+}
+.pchip .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.pchip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:14px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.mapcard{padding:12px;position:relative}
+.mapwrap{position:relative}
+#map{display:block;width:100%;height:auto;border-radius:10px;cursor:crosshair}
+.tooltip{
+  position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);
+  color:var(--ink);border-radius:8px;padding:5px 9px;font-size:12px;box-shadow:var(--shadow);
+  display:none;z-index:5;white-space:nowrap;
+}
+.tooltip .tc{color:var(--ink2)}
+.legend{display:flex;gap:4px 12px;flex-wrap:wrap;padding:10px 4px 2px;font-size:11.5px;color:var(--ink2)}
+.legend .li{display:flex;align-items:center;gap:5px}
+.legend .sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(128,128,128,.35)}
+.suggest{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+.suggest[hidden]{display:none}
+.suggest h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:6px}
+.suggest h3 .badge{font-size:11px;color:var(--ink2);font-weight:500}
+.sitem{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);
+  border-radius:10px;margin-bottom:6px;background:var(--surface2);
+}
+.sitem .num{
+  width:22px;height:22px;border-radius:50%;background:var(--warn-bg);color:var(--warn);
+  display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;
+}
+.sitem .stext{flex:1;min-width:0}
+.sitem .stitle{font-weight:700;font-size:13px}
+.sitem .sdesc{font-size:12px;color:var(--ink2)}
+.sitem .gain{font-weight:800;font-size:13px;color:var(--good);white-space:nowrap}
+.sitem .gain.open{color:var(--accent)}
+.sitem .apply{flex:none}
+.semtpy{font-size:12.5px;color:var(--ink2);padding:4px 2px}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cam{padding:10px;position:relative}
+.camtitle{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px;font-size:12.5px;font-weight:700}
+.camtitle .rec{display:flex;align-items:center;gap:6px;color:var(--ink2);font-weight:600;font-size:11.5px}
+.camtitle .dot{width:7px;height:7px;border-radius:50%;background:var(--danger)}
+.camwrap{position:relative;border-radius:10px;overflow:hidden;background:#000}
+#cam{display:block;width:100%;height:auto;image-rendering:pixelated}
+.camhud{position:absolute;inset:0;pointer-events:none}
+.camhud .frame{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.18);border-radius:6px}
+.camhud .chips{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:5px;max-width:75%}
+.dchip{
+  display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+  background:rgba(8,12,18,.72);color:#E8EEF6;border-radius:6px;padding:3px 8px;
+  font-size:11px;font-weight:600;border-left:3px solid var(--good);
+  backdrop-filter:blur(2px);
+}
+.dchip.warn{border-left-color:var(--warn)}
+.dchip.danger{border-left-color:var(--danger)}
+.dchip .pct{color:#9FB2C8;font-weight:500;font-variant-numeric:tabular-nums}
+.campill{
+  position:absolute;right:12px;top:12px;background:rgba(8,12,18,.72);color:#D9F5E8;
+  border-radius:99px;padding:4px 11px;font-size:11px;font-weight:700;backdrop-filter:blur(2px);
+}
+.campill.alert{color:#FFD9CF}
+.camfoot{
+  position:absolute;left:12px;bottom:10px;display:flex;gap:12px;
+  background:rgba(8,12,18,.72);color:#B9C6D6;border-radius:6px;padding:3px 9px;
+  font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;backdrop-filter:blur(2px);
+}
+.zoombtn{padding:3px 9px;font-size:11.5px}
+#cam{cursor:zoom-in}
+.camoverlay{
+  position:fixed;inset:0;background:rgba(4,7,11,.8);z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:18px;
+}
+.camoverlay[hidden]{display:none}
+.ovbox{
+  width:min(1120px,96vw);background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:12px;box-shadow:var(--shadow);
+}
+.ovbar{display:flex;justify-content:space-between;align-items:center;padding:0 2px 10px;font-size:13.5px;font-weight:700}
+#ovSlot .camwrap #cam{cursor:default}
+.fat{display:flex;align-items:center;gap:8px;padding:9px 4px 1px;font-size:11.5px;color:var(--ink2);font-weight:600}
+.fat .ftrack{flex:1;height:8px;background:var(--track);border-radius:99px;overflow:hidden}
+.fat #fatFill{display:block;height:100%;width:0%;background:var(--good);border-radius:99px;transition:width .25s,background .25s}
+.fat #fatPct{font-variant-numeric:tabular-nums;min-width:34px;text-align:right;color:var(--ink)}
+.scan{position:absolute;left:0;right:0;height:22%;background:linear-gradient(to bottom,transparent,rgba(120,220,255,.07),transparent);animation:scan 3.4s linear infinite}
+@keyframes scan{0%{top:-25%}100%{top:103%}}
+.logcard{padding:10px 12px}
+.logcard h3,.chartcard h3{margin:0 0 7px;font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+.logcard h3 span{color:var(--ink3);font-weight:500;font-size:11px}
+#log{
+  font-family:Consolas,"Cascadia Mono",monospace;font-size:11px;line-height:1.7;
+  height:118px;overflow-y:auto;color:var(--ink2);scrollbar-width:thin;
+}
+#log .t{color:var(--ink3)}
+#log .ok{color:var(--good)} #log .warn{color:var(--warn)} #log .bad{color:var(--danger)} #log .acc{color:var(--accent)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 13px;box-shadow:var(--shadow)}
+.tile .tl{font-size:11.5px;color:var(--ink2);font-weight:600}
+.tile .tv{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .tv small{font-size:12px;font-weight:600;color:var(--ink2);margin-left:2px}
+.tile .ts{font-size:11px;color:var(--ink3);margin-top:1px}
+.tile .tv.bad{color:var(--danger)}
+.chartcard{padding:12px 14px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.brow{display:grid;grid-template-columns:58px 1fr 52px;align-items:center;gap:8px;cursor:pointer;border-radius:6px}
+.brow:hover .bl{color:var(--ink)}
+.brow .bl{font-size:12px;color:var(--ink2);font-weight:600;text-align:right;transition:color .15s}
+.brow.sel .bl{color:var(--accent);font-weight:800}
+.brow .track{height:16px;background:var(--track);border-radius:5px;position:relative;overflow:hidden}
+.brow .fill{position:absolute;left:0;top:1px;bottom:1px;background:var(--ink3);border-radius:4px;min-width:3px;transition:width .35s ease}
+.brow.sel .fill{background:var(--accent)}
+.brow .fill.dead{
+  background:repeating-linear-gradient(45deg,var(--danger-bg),var(--danger-bg) 5px,transparent 5px,transparent 10px);
+  border:1px dashed var(--danger);top:0;bottom:0;
+}
+.brow .bv{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.brow.sel .bv{color:var(--accent)}
+.brow .bv.dead{color:var(--danger);font-size:11px}
+footer{margin-top:16px;font-size:12px;color:var(--ink3);line-height:1.7;padding:0 4px}
+footer b{color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.scan{display:none}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="5" r="2.2" fill="#fff" stroke="none"/>
+        <path d="M12 8v5l4 3"/><circle cx="10" cy="17" r="4.5"/>
+      </svg>
+    </div>
+    <h1>길동무<span class="sub">절뚝여도, 깁스를 해도 갈 수 있는 길 · 카메라 인식 + 경로 탐색</span></h1>
+  </div>
+  <div class="profiles" role="group" aria-label="이동 프로필" id="profileChips"></div>
+  <div class="actions">
+    <button class="btn primary" id="playBtn">▶ 경로 주행</button>
+    <button class="btn" id="suggestBtn">💡 개선 지점 분석</button>
+    <button class="btn" id="editBtn" aria-pressed="false">✏️ 지도 편집</button>
+  </div>
+</header>
+
+<div class="palettebar" id="palettebar" hidden>
+  <span class="plabel">칠할 지형</span>
+  <span id="pchips" style="display:contents"></span>
+  <span style="flex:1"></span>
+  <button class="btn" id="setStartBtn" style="padding:5px 10px;font-size:12px">🏠 출발지 지정</button>
+  <button class="btn" id="setGoalBtn" style="padding:5px 10px;font-size:12px">🚩 도착지 지정</button>
+  <button class="btn" id="resetBtn" style="padding:5px 10px;font-size:12px">↺ 지도 초기화</button>
+</div>
+
+<main>
+  <section class="mapcard card">
+    <div class="mapwrap">
+      <canvas id="map"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="suggest" id="suggest" hidden>
+      <h3>💡 배리어프리 개선 제안 <span class="badge" id="suggestBadge"></span></h3>
+      <div id="suggestList"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card cam">
+      <div class="camtitle">
+        <span>전방 카메라 · 노면 인식</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span class="rec"><span class="dot"></span>LIVE</span>
+          <button class="btn zoombtn" id="camZoom" title="크게 보기">⛶ 확대</button>
+        </span>
+      </div>
+      <div class="camwrap">
+        <canvas id="cam" width="320" height="200"></canvas>
+        <div class="camhud">
+          <div class="scan"></div>
+          <div class="frame"></div>
+          <div class="chips" id="camChips"></div>
+          <div class="campill" id="camPill">경로 확보</div>
+          <div class="camfoot"><span id="camAlt">고도 +0.0m</span><span id="camSurf">노면: 보도</span></div>
+        </div>
+      </div>
+      <div class="fat" title="거리·지형에 따라 쌓이고, 벤치에서 쉬면 회복돼요">
+        <span>피로도</span>
+        <span class="ftrack"><span id="fatFill"></span></span>
+        <span id="fatPct">0%</span>
+      </div>
+    </div>
+
+    <div class="card logcard">
+      <h3>인식 로그 <span>perception → planning</span></h3>
+      <div id="log" aria-live="off"></div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="tl">이동 거리</div><div class="tv" id="tDist">–</div><div class="ts" id="tDistS">&nbsp;</div></div>
+      <div class="tile"><div class="tl">예상 소요</div><div class="tv" id="tTime">–</div><div class="ts" id="tTimeS">&nbsp;</div></div>
+      <div class="tile"><div class="tl">일반 대비 우회</div><div class="tv" id="tDetour">–</div><div class="ts" id="tDetourS">&nbsp;</div></div>
+      <div class="tile"><div class="tl">일반 경로의 장벽</div><div class="tv" id="tBarrier">–</div><div class="ts">현재 프로필엔 불가·고위험인 지점</div></div>
+    </div>
+
+    <div class="card chartcard">
+      <h3>프로필별 예상 소요 시간</h3>
+      <div class="bars" id="bars"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <b>대상</b> · 발목을 삐어 절뚝이는 사람(🩹), 다리 깁스에 목발을 짚는 사람(🩼), 깁스 환자용 무릎스쿠터(🛴) — 이들은 계단을 "못" 가는 게 아니라 <b>아프고 위험하게</b> 가요. 그래서 경로 비용에 통증·낙상 위험·피로가 반영되고, 벤치(쉼터) 경유가 중요해집니다.
+  <b>사용법</b> · 지도를 클릭하면 도착지가 바뀌고, 프로필을 바꾸면 그 몸으로 실제 갈 수 있는 경로로 다시 계산돼요. 스페이스바 = 주행.
+  💡 <b>개선 지점 분석</b>은 "어디에 경사로 하나를 놓으면 우회·통증이 가장 크게 줄어드는가"를 모든 장벽 후보에 대해 재시뮬레이션한 결과 — 배리어프리 예산의 우선순위를 데이터로 보여줍니다.
+  카메라 화면은 전방 카메라 + 노면 세그멘테이션 모델(실제 기기라면 DeepLab·MiDaS류)이 보는 장면의 시뮬레이션입니다.
+  카메라 화면을 클릭하면 크게 볼 수 있어요. 🚦 신호등: 차량 9초 → 황색 2초 → 보행 7초 주기.
+</footer>
+</div>
+
+<div class="camoverlay" id="camOverlay" hidden>
+  <div class="ovbox">
+    <div class="ovbar">
+      <span>전방 카메라 · 노면 인식 — 확대 보기</span>
+      <button class="btn" id="camClose">✕ 닫기 (ESC)</button>
+    </div>
+    <div id="ovSlot"></div>
+  </div>
+</div>
+
+<script>
+/*==LOGIC-START==*/
+"use strict";
+// ── 지도 (40×26) ──────────────────────────────────────────────
+// . 보도  , 잔디  g 자갈길  ~ 차도  X 횡단보도  C 연석턱  c 턱낮춤
+// S 계단  R 경사로  B 점자블록  O 육교데크  T 나무  # 건물  P 벤치
+// D 출입구  E 엘리베이터  H 출발  L 도착
+const MAP_SRC = [
+",,,,,,,,########################,,,,,,,,",
+",,,,,,,,#......................#,,,,,,,,",
+",,,,,,,,#......................#,,,,,,,,",
+"....RRRRD..........L...........#,,,,,,,,",
+"........############D###########........",
+"..................SSSSS.................",
+"..................................T.T...",
+"............P...........................",
+"...BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB...",
+"............................P...........",
+"CCCCCCCCCCSSCCCCCCCCCCCCCCCCCCCCccCCCCCC",
+"~~~~~~~~~~OO~~~~~~~~~~~~~~~~~~~~XX~~~~~~",
+"~~~~~~~~~~OO~~~~~~~~~~~~~~~~~~~~XX~~~~~~",
+"~~~~~~~~~~OO~~~~~~~~~~~~~~~~~~~~XX~~~~~~",
+"CCCCCCCCCCSSCCCCCCCCCCCCCCCCCCCCccCCCCCC",
+"...BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB......",
+"....#####...........,g,,,T,,,,,,,,,.P...",
+"....#####...######..,,gg,,,,,,T,,,,.....",
+"....#####...######..,,,,gg,,,,,,,TP.....",
+"....#####...######..,,,,,,gg,,,,,,,.....",
+"....#####...######..,,T,,,,,gg,,,,,.....",
+"............######..P,,,,,,,,,gg,,,.....",
+"....................,,,,,,,,T,,,gg,.....",
+"...H................,,,,,,,,,,,,,,g.....",
+"............P...........................",
+"........................................",
+];
+const W = 40, H = 26, CELL_M = 1.5;
+
+const TERRAIN = {
+  ".":{name:"보도"}, ",":{name:"잔디"}, "g":{name:"자갈길"}, "~":{name:"차도"},
+  "X":{name:"횡단보도"}, "C":{name:"연석 턱"}, "c":{name:"턱 낮춤"}, "S":{name:"계단"},
+  "R":{name:"경사로"}, "B":{name:"점자블록"}, "O":{name:"육교"}, "T":{name:"나무"},
+  "#":{name:"건물"}, "P":{name:"벤치"}, "D":{name:"출입구"}, "E":{name:"엘리베이터"},
+};
+
+// 프로필별 지형 비용 배수 (Infinity = 통행 불가)
+const INF = Infinity;
+// 대상: 다리를 다쳐 절뚝이거나 깁스·목발을 쓰는 보행 부상자
+// fat = 미터당 피로 축적 계수 (벤치 P에서 회복)
+const PROFILES = {
+  normal:{label:"일반",  emoji:"🚶", speed:1.4, eyeH:0.62, fat:0.06,
+    cost:{".":1,",":1.6,g:1.2,"~":INF,X:1.2,C:1.05,c:1.05,S:1.4,R:1.15,B:1,O:1,P:1,D:1,E:2.2,T:INF,"#":INF}},
+  sprain:{label:"절뚝임", emoji:"🩹", speed:0.8, eyeH:0.60, fat:0.35,
+    cost:{".":1,",":1.7,g:1.8,"~":INF,X:1.3,C:1.4,c:1.05,S:3.0,R:1.5,B:1,O:1,P:0.6,D:1,E:1.6,T:INF,"#":INF}},
+  crutch:{label:"목발·깁스", emoji:"🩼", speed:0.5, eyeH:0.60, fat:0.5,
+    cost:{".":1,",":2.4,g:2.8,"~":INF,X:1.5,C:2.2,c:1.1,S:6.0,R:2.0,B:1,O:1,P:0.5,D:1,E:1.5,T:INF,"#":INF}},
+  scooter:{label:"무릎스쿠터", emoji:"🛴", speed:1.15, eyeH:0.55, fat:0.15,
+    cost:{".":1,",":2.8,g:2.6,"~":INF,X:1.25,C:INF,c:1.1,S:INF,R:1.3,B:1,O:1,P:1,D:1,E:1.8,T:INF,"#":INF}},
+  wheel:{label:"휠체어", emoji:"♿", speed:1.1, eyeH:0.45, fat:0.2,
+    cost:{".":1,",":2.6,g:3.0,"~":INF,X:1.25,C:INF,c:1.1,S:INF,R:1.35,B:1,O:1,P:1,D:1,E:2.0,T:INF,"#":INF}},
+};
+const PROFILE_KEYS = Object.keys(PROFILES);
+
+function parseMap(src){
+  const grid = []; let start=null, goal=null;
+  for(let y=0;y<src.length;y++){
+    const row = src[y].split("");
+    for(let x=0;x<row.length;x++){
+      if(row[x]==="H"){ start={x,y}; row[x]="."; }
+      if(row[x]==="L"){ goal={x,y}; row[x]="."; }
+    }
+    grid.push(row);
+  }
+  return {grid, start, goal};
+}
+const key = (x,y)=> y*W+x;
+
+// 다익스트라 (8방향, 코너 자르기 금지)
+function findPath(grid, start, goal, profileKey){
+  const cost = PROFILES[profileKey].cost;
+  const mult = ch => { const m = cost[ch]; return m===undefined ? 1 : m; };
+  if(!start||!goal) return null;
+  if(!isFinite(mult(grid[start.y][start.x])) || !isFinite(mult(grid[goal.y][goal.x]))) return null;
+  const dist = new Float64Array(W*H).fill(INF);
+  const prev = new Int32Array(W*H).fill(-1);
+  const done = new Uint8Array(W*H);
+  dist[key(start.x,start.y)] = 0;
+  // 이진 힙
+  const heap=[key(start.x,start.y)]; const hv=k=>dist[k];
+  const up=i=>{while(i>0){const p=(i-1)>>1;if(hv(heap[i])<hv(heap[p])){[heap[i],heap[p]]=[heap[p],heap[i]];i=p;}else break;}};
+  const down=i=>{for(;;){let s=i,l=2*i+1,r=l+1;if(l<heap.length&&hv(heap[l])<hv(heap[s]))s=l;if(r<heap.length&&hv(heap[r])<hv(heap[s]))s=r;if(s===i)break;[heap[i],heap[s]]=[heap[s],heap[i]];i=s;}};
+  const push=k=>{heap.push(k);up(heap.length-1);};
+  const pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;down(0);}return t;};
+  const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const gk = key(goal.x,goal.y);
+  while(heap.length){
+    const k0 = pop();
+    if(done[k0]) continue; done[k0]=1;
+    if(k0===gk) break;
+    const x0=k0%W, y0=(k0/W)|0;
+    for(const [dx,dy] of DIRS){
+      const x=x0+dx, y=y0+dy;
+      if(x<0||y<0||x>=W||y>=H) continue;
+      const m = mult(grid[y][x]);
+      if(!isFinite(m)) continue;
+      if(dx&&dy){ // 대각선: 양옆이 모두 통행 가능해야
+        if(!isFinite(mult(grid[y0][x0+dx]))||!isFinite(mult(grid[y0+dy][x0]))) continue;
+      }
+      const step = (dx&&dy)?1.41421356:1;
+      const nd = dist[k0] + step*m;
+      const k1 = key(x,y);
+      if(nd < dist[k1]-1e-12){ dist[k1]=nd; prev[k1]=k0; push(k1); }
+    }
+  }
+  if(!isFinite(dist[gk])) return null;
+  const path=[]; let k=gk;
+  while(k!==-1){ path.push({x:k%W, y:(k/W)|0}); k=prev[k]; }
+  path.reverse();
+  let meters=0;
+  for(let i=1;i<path.length;i++){
+    const dx=path[i].x-path[i-1].x, dy=path[i].y-path[i-1].y;
+    meters += ((dx&&dy)?1.41421356:1)*CELL_M;
+  }
+  return {path, cost:dist[gk], meters};
+}
+
+// 같은 문자로 이어진 덩어리(장벽 클러스터) 찾기
+function findClusters(grid, chars){
+  const seen = new Uint8Array(W*H); const clusters=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const ch = grid[y][x];
+    if(!chars.includes(ch) || seen[key(x,y)]) continue;
+    const cells=[]; const st=[[x,y]]; seen[key(x,y)]=1;
+    while(st.length){
+      const [cx,cy]=st.pop(); cells.push({x:cx,y:cy});
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+        const nx=cx+dx, ny=cy+dy;
+        if(nx<0||ny<0||nx>=W||ny>=H||seen[key(nx,ny)]) continue;
+        if(grid[ny][nx]===ch){ seen[key(nx,ny)]=1; st.push([nx,ny]); }
+      }
+    }
+    clusters.push({ch, cells});
+  }
+  return clusters;
+}
+
+function clusterLandmark(cl){
+  const cx = cl.cells.reduce((s,c)=>s+c.x,0)/cl.cells.length;
+  const cy = cl.cells.reduce((s,c)=>s+c.y,0)/cl.cells.length;
+  if(cl.ch==="S"){
+    if(cy<7) return "도서관 정문 계단";
+    if(cx>=9&&cx<=12&&cy<12) return "육교 북측 계단";
+    if(cx>=9&&cx<=12) return "육교 남측 계단";
+    return "계단";
+  }
+  if(cl.ch==="C") return (cy<12?"북측":"남측")+" 도로변 연석 턱";
+  if(cl.ch==="g") return "공원 자갈길";
+  return TERRAIN[cl.ch].name;
+}
+
+const CONVERT = { S:{to:"R",act:"경사로 설치"}, C:{to:"c",act:"연석 턱 낮춤"}, g:{to:".",act:"노면 포장"} };
+
+// "어디를 고치면 우회가 가장 줄어드나" — 후보별 재탐색
+function buildSuggestions(grid, start, goal, profileKey){
+  const base = findPath(grid, start, goal, profileKey);
+  const baseCost = base ? base.cost : INF;
+  const clusters = findClusters(grid, ["S","C","g"]);
+  const candidates = clusters.map(c=>[c]);
+  const stairs = clusters.filter(c=>c.ch==="S");
+  for(let i=0;i<stairs.length;i++) for(let j=i+1;j<stairs.length;j++) candidates.push([stairs[i],stairs[j]]);
+  const results=[];
+  for(const group of candidates){
+    const g2 = grid.map(r=>r.slice());
+    for(const cl of group) for(const c of cl.cells) g2[c.y][c.x] = CONVERT[cl.ch].to;
+    const r = findPath(g2, start, goal, profileKey);
+    if(!r) continue;
+    const opens = !isFinite(baseCost);
+    const gain = opens ? 1 : (baseCost - r.cost)/baseCost;
+    if(!opens && gain < 0.02) continue;
+    results.push({
+      group, opens, gain, newCost:r.cost, newMeters:r.meters,
+      label: group.map(cl=>clusterLandmark(cl)).join(" + "),
+      act: CONVERT[group[0].ch].act + (group.length>1?" (양쪽)":""),
+    });
+  }
+  results.sort((a,b)=>{
+    if(a.opens!==b.opens) return a.opens?-1:1;
+    if(a.opens) return a.newCost-b.newCost;
+    if(Math.abs(a.gain-b.gain)>0.01) return b.gain-a.gain;
+    return a.group.length-b.group.length; // 동률이면 공사 규모가 작은 쪽 우선
+  });
+  // 같은 클러스터 조합의 상위 중복 제거 후 top3
+  const out=[]; const usedSig=new Set();
+  for(const r of results){
+    const sig = r.group.map(g=>g.cells[0].x+","+g.cells[0].y).sort().join("|");
+    if(usedSig.has(sig)) continue; usedSig.add(sig);
+    out.push(r); if(out.length>=3) break;
+  }
+  return out;
+}
+/*==LOGIC-END==*/
+
+// ── 상태 ──────────────────────────────────────────────────────
+const parsed = parseMap(MAP_SRC);
+let grid = parsed.grid, start = parsed.start, goal = parsed.goal;
+let profile = "crutch";
+let routes = {};            // profileKey -> findPath 결과
+let suggestions = null;
+let playing = false, arrived = false;
+let simT = 0;               // 주행 경과(초)
+let agent = {x:start.x+0.5, y:start.y+0.5, ang:0, s:0, idx:0};
+let editMode = false, brush = ".", armSet = null; // armSet: 'start'|'goal'
+let painting = false;
+let seenEvents = new Set();
+let logLines = [];
+let fatigue = 0, fatWarned = false, resting = 0, restedBenches = new Set();
+let waitingSignal = false;
+const TIME_SCALE = 3;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ── 테마 ──────────────────────────────────────────────────────
+const mqDark = matchMedia("(prefers-color-scheme: dark)");
+function isDark(){
+  const t = document.documentElement.getAttribute("data-theme");
+  return t ? t==="dark" : mqDark.matches;
+}
+mqDark.addEventListener("change", ()=>{ mapDirty=true; });
+new MutationObserver(()=>{ mapDirty=true; }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+// 지도/카메라 색 (테마별)
+const PAL = {
+  dark:{
+    tile:{".":"#343B47",",":"#25402D",g:"#4D4536","~":"#171C23",X:"#9AA6B2",C:"#46525F",c:"#3B6357",
+      S:"#6B4646",R:"#3A5C80",B:"#B29224",O:"#454F5E",T:"#25402D","#":"#0F141B",P:"#343B47",D:"#544CA8",E:"#544CA8"},
+    detail:{S:"#8A5F5F",Xs:"#C8D2DC",Bd:"#7A6414",Tt:"#2F6B40",edge:"#2A3648",Cn:"#5E6C7C",road:"#39424E",bld:"#1C2530"},
+    ink:"#E9EEF5", ink2:"#8FA0B4", sky0:[12,16,24], sky1:[30,40,56],
+    floor:{".":[57,66,79],",":[44,74,52],g:[85,72,58],"~":[32,38,46],X:[32,38,46],C:[74,87,102],c:[63,106,93],
+      S:[122,80,80],R:[64,98,138],B:[199,163,44],O:[76,86,102],T:[44,74,52],"#":[40,50,64],P:[57,66,79],D:[106,95,201],E:[106,95,201]},
+    wall:[62,80,104], wallT:[47,107,64], ar:[47,230,168], zebra:[201,210,220], sStripe:[94,61,61],
+    bench:[138,107,74], rail:[176,186,198], pole:[232,169,61], win:[24,34,48], winLit:[255,213,150],
+  },
+  light:{
+    tile:{".":"#E4E8EE",",":"#C4E0C3",g:"#DCCFB2","~":"#AFB8C3",X:"#FBFCFD",C:"#C2CBD6",c:"#A6D4C1",
+      S:"#E3B0A7",R:"#AECBEA",B:"#E5C63B",O:"#CBD4E0",T:"#C4E0C3","#":"#F4F7FA",P:"#E4E8EE",D:"#B9B1F0",E:"#B9B1F0"},
+    detail:{S:"#C08379",Xs:"#FDFEFE",Bd:"#B39312",Tt:"#5FA36F",edge:"#C4CEDA",Cn:"#98A5B4",road:"#BEC7D1",bld:"#DCE3EB"},
+    ink:"#1A2330", ink2:"#5B6878", sky0:[188,211,234], sky1:[234,242,250],
+    floor:{".":[214,220,228],",":[178,214,177],g:[214,200,171],"~":[156,165,177],X:[156,165,177],C:[186,196,209],c:[150,205,180],
+      S:[224,166,155],R:[164,197,235],B:[227,196,55],O:[195,204,218],T:[178,214,177],"#":[196,206,219],P:[214,220,228],D:[176,167,238],E:[176,167,238]},
+    wall:[168,181,198], wallT:[110,168,124], ar:[13,168,111], zebra:[252,253,254], sStripe:[192,131,121],
+    bench:[125,95,64], rail:[104,114,126], pole:[204,142,26], win:[86,104,126], winLit:[255,205,130],
+  }
+};
+const pal = ()=> isDark()? PAL.dark : PAL.light;
+
+// ── DOM ───────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const mapCv=$("map"), camCv=$("cam"), tooltip=$("tooltip");
+const mapCtx=mapCv.getContext("2d"), camCtx=camCv.getContext("2d");
+let CAM_W=320, CAM_H=200;
+let camBuf = new ImageData(CAM_W, CAM_H);
+let mapDirty = true;
+
+// 프로필 칩
+for(const k of PROFILE_KEYS){
+  const b=document.createElement("button");
+  b.className="chip"; b.textContent=PROFILES[k].emoji+" "+PROFILES[k].label;
+  b.setAttribute("aria-pressed", String(k===profile));
+  b.onclick=()=>{ setProfile(k); };
+  b.dataset.k=k;
+  $("profileChips").appendChild(b);
+}
+// 편집 팔레트
+const BRUSHES=[".",",","g","S","R","C","c","B","X","~","O","T","#","P","E"];
+for(const ch of BRUSHES){
+  const b=document.createElement("button");
+  b.className="pchip"; b.setAttribute("aria-pressed",String(ch===brush));
+  const sw=document.createElement("span"); sw.className="sw";
+  b.appendChild(sw); b.appendChild(document.createTextNode(TERRAIN[ch].name));
+  b.onclick=()=>{ brush=ch; armSet=null; syncPalette(); };
+  b.dataset.ch=ch;
+  $("pchips").appendChild(b);
+}
+function syncPalette(){
+  document.querySelectorAll(".pchip").forEach(b=>{
+    b.setAttribute("aria-pressed",String(b.dataset.ch===brush && !armSet));
+    b.querySelector(".sw").style.background = pal().tile[b.dataset.ch];
+  });
+  $("setStartBtn").classList.toggle("primary", armSet==="start");
+  $("setGoalBtn").classList.toggle("primary", armSet==="goal");
+}
+// 범례
+const LEGEND=[".","B","X","c","C","S","R","O","P","g",",","~","#"];
+function buildLegend(){
+  $("legend").innerHTML="";
+  for(const ch of LEGEND){
+    const li=document.createElement("span"); li.className="li";
+    const sw=document.createElement("span"); sw.className="sw"; sw.style.background=pal().tile[ch];
+    li.appendChild(sw); li.appendChild(document.createTextNode(TERRAIN[ch].name));
+    $("legend").appendChild(li);
+  }
+}
+
+// ── 로그 ──────────────────────────────────────────────────────
+function fmtT(s){ const m=Math.floor(s/60), ss=(s%60).toFixed(1).padStart(4,"0"); return String(m).padStart(2,"0")+":"+ss; }
+function addLog(msg, cls){
+  logLines.push({t:simT, msg, cls:cls||""});
+  if(logLines.length>60) logLines.shift();
+  const el=$("log");
+  el.innerHTML = logLines.map(l=>`<div><span class="t">[${fmtT(l.t)}]</span> <span class="${l.cls}">${l.msg}</span></div>`).join("");
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── 경로 계산 & 통계 ──────────────────────────────────────────
+function recompute(quiet){
+  routes = {};
+  for(const k of PROFILE_KEYS) routes[k] = findPath(grid, start, goal, k);
+  resetRun();
+  updateStats(); updateBars();
+  mapDirty = true;
+  if(!quiet){
+    const r = routes[profile];
+    if(r) addLog(`경로 탐색 완료 — ${Math.round(r.meters)} m · 예상 ${minStr(r)}`, "acc");
+    else addLog("⚠ 현재 프로필로는 도달할 수 없는 목적지입니다", "bad");
+  }
+}
+function minStr(r){
+  if(!r) return "–";
+  const min = r.cost*CELL_M/PROFILES[profile].speed/60;
+  return min<1? Math.round(min*60)+"초" : min.toFixed(1)+"분";
+}
+function updateStats(){
+  const r = routes[profile], n = routes.normal;
+  $("tDist").innerHTML = r? Math.round(r.meters)+"<small>m</small>" : "–";
+  $("tDist").className = "tv"+(r?"":" bad");
+  $("tDistS").textContent = r? `${r.path.length}칸 경유` : "경로 없음";
+  const min = r? r.cost*CELL_M/PROFILES[profile].speed/60 : null;
+  $("tTime").innerHTML = r? (min<1? Math.round(min*60)+"<small>초</small>" : min.toFixed(1)+"<small>분</small>") : "–";
+  $("tTimeS").textContent = `보행 속도 ${PROFILES[profile].speed} m/s 기준`;
+  if(profile==="normal"){ $("tDetour").textContent="기준"; $("tDetourS").textContent="이 경로가 비교 기준이에요"; }
+  else if(r&&n){
+    const d = Math.max(0,(r.meters/n.meters-1)*100);
+    $("tDetour").innerHTML = "+"+Math.round(d)+"<small>%</small>";
+    $("tDetour").className = "tv"+(d>80?" bad":"");
+    $("tDetourS").textContent = `일반 ${Math.round(n.meters)}m vs ${Math.round(r.meters)}m`;
+  } else { $("tDetour").textContent="–"; $("tDetourS").textContent=""; }
+  // 일반 경로 위 장벽 수
+  let cnt=0;
+  if(n && profile!=="normal"){
+    const cost=PROFILES[profile].cost;
+    const cls = findClusters(grid,["S","C"]);
+    const onPath=new Set(n.path.map(p=>key(p.x,p.y)));
+    for(const cl of cls) if(!isFinite(cost[cl.ch]||1) || (cost[cl.ch]||1)>=3)
+      if(cl.cells.some(c=>onPath.has(key(c.x,c.y)))) cnt++;
+  }
+  $("tBarrier").innerHTML = cnt+"<small>곳</small>";
+}
+function updateBars(){
+  const wrap=$("bars"); wrap.innerHTML="";
+  let maxMin=0;
+  for(const k of PROFILE_KEYS){
+    const r=routes[k];
+    if(r) maxMin=Math.max(maxMin, r.cost*CELL_M/PROFILES[k].speed/60);
+  }
+  for(const k of PROFILE_KEYS){
+    const r=routes[k];
+    const row=document.createElement("div"); row.className="brow"+(k===profile?" sel":"");
+    row.onclick=()=>setProfile(k);
+    row.title=PROFILES[k].label+" 프로필로 전환";
+    const min = r? r.cost*CELL_M/PROFILES[k].speed/60 : null;
+    row.innerHTML =
+      `<span class="bl">${PROFILES[k].label}</span>`+
+      `<span class="track"><span class="fill${r?"":" dead"}" style="width:${r?Math.max(4,min/maxMin*100):100}%"></span></span>`+
+      `<span class="bv${r?"":" dead"}">${r? min.toFixed(1)+"분":"불가"}</span>`;
+    wrap.appendChild(row);
+  }
+}
+function setProfile(k){
+  profile=k;
+  document.querySelectorAll("#profileChips .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
+  suggestions=null; $("suggest").hidden=true;
+  addLog(`프로필 전환 → ${PROFILES[k].emoji} ${PROFILES[k].label}`);
+  recompute();
+}
+function resetRun(){
+  playing=false; arrived=false; simT=0; seenEvents=new Set();
+  fatigue=0; fatWarned=false; resting=0; restedBenches=new Set();
+  waitingSignal=false; yieldLogged=false;
+  agent.x=start.x+0.5; agent.y=start.y+0.5; agent.s=0; agent.idx=0;
+  const r=routes[profile];
+  if(r&&r.path.length>1) agent.ang=Math.atan2(r.path[1].y-r.path[0].y, r.path[1].x-r.path[0].x);
+  if(baseH) camG=heightAt(agent.x,agent.y,true);
+  bobPhase=0;
+  $("playBtn").textContent="▶ 경로 주행";
+  drawFatigue();
+}
+
+// ── 개선 제안 ─────────────────────────────────────────────────
+$("suggestBtn").onclick=()=>{
+  suggestions = buildSuggestions(grid, start, goal, profile);
+  const list=$("suggestList"); list.innerHTML="";
+  $("suggest").hidden=false;
+  $("suggestBadge").textContent=`${PROFILES[profile].label} 프로필 기준 · 모든 장벽 후보를 각각 개선했다고 가정하고 재탐색`;
+  if(!suggestions.length){
+    list.innerHTML=`<div class="semtpy">현재 경로에서 2% 이상 개선되는 지점이 없어요. 이미 꽤 접근성이 좋은 상태!</div>`;
+  }
+  suggestions.forEach((s,i)=>{
+    const div=document.createElement("div"); div.className="sitem";
+    const gainTxt = s.opens? "경로 개통!" : "비용 −"+Math.round(s.gain*100)+"%";
+    div.innerHTML=`<span class="num">${i+1}</span>
+      <span class="stext"><span class="stitle">${s.label}</span><br>
+      <span class="sdesc">${s.act} → 새 경로 ${Math.round(s.newMeters)} m</span></span>
+      <span class="gain${s.opens?" open":""}">${gainTxt}</span>`;
+    const btn=document.createElement("button"); btn.className="btn apply"; btn.textContent="적용";
+    btn.onclick=()=>{
+      for(const cl of s.group) for(const c of cl.cells) grid[c.y][c.x]=CONVERT[cl.ch].to;
+      addLog(`✔ ${s.label} — ${s.act} 적용`, "ok");
+      suggestions=null; $("suggest").hidden=true;
+      rebuildClusterIds();
+      recompute();
+    };
+    div.appendChild(btn); list.appendChild(div);
+  });
+  addLog(`개선 지점 분석 완료 — 후보 ${suggestions.length}건`, "warn");
+  mapDirty=true;
+};
+
+// ── 지도 렌더링 ───────────────────────────────────────────────
+const TS=24; // 셀 px
+function setupMapCanvas(){
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  mapCv.width=W*TS*dpr; mapCv.height=H*TS*dpr;
+  mapCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function drawMap(t){
+  const P=pal();
+  const ctx=mapCtx;
+  ctx.clearRect(0,0,W*TS,H*TS);
+  // 타일
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const ch=grid[y][x];
+    ctx.fillStyle = ch==="~"||ch==="X" ? P.detail.road : (ch==="#"? P.detail.bld : P.tile[ch]);
+    ctx.fillRect(x*TS,y*TS,TS,TS);
+    const px=x*TS, py=y*TS;
+    if(ch==="#"){ ctx.strokeStyle=P.detail.edge; ctx.lineWidth=1; ctx.strokeRect(px+.5,py+.5,TS-1,TS-1); }
+    else if(ch==="S"){ ctx.strokeStyle=P.detail.S; ctx.lineWidth=2;
+      ctx.beginPath(); for(let i=1;i<=3;i++){ ctx.moveTo(px+4,py+i*TS/4); ctx.lineTo(px+TS-4,py+i*TS/4);} ctx.stroke();
+      ctx.fillStyle=P.tile.S+"55"; }
+    else if(ch==="X"){ ctx.fillStyle=P.detail.Xs;
+      for(let i=0;i<3;i++) ctx.fillRect(px+3, py+3+i*(TS-6)/3+1, TS-6, (TS-6)/3-3); }
+    else if(ch==="B"){ ctx.fillStyle=P.detail.Bd;
+      for(let i=0;i<2;i++) for(let j=0;j<2;j++){ ctx.beginPath(); ctx.arc(px+TS*(.32+.36*i), py+TS*(.32+.36*j), 2, 0, 7); ctx.fill(); } }
+    else if(ch==="R"){ ctx.strokeStyle=P.detail.Xs; ctx.lineWidth=1.6; ctx.beginPath();
+      ctx.moveTo(px+6,py+TS-7); ctx.lineTo(px+TS/2,py+7); ctx.lineTo(px+TS-6,py+TS-7); ctx.stroke(); }
+    else if(ch==="T"){ ctx.fillStyle=P.detail.Tt; ctx.beginPath(); ctx.arc(px+TS/2,py+TS/2,TS*.34,0,7); ctx.fill(); }
+    else if(ch==="C"){ ctx.strokeStyle=P.detail.Cn; ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(px+2,py+TS/2); ctx.lineTo(px+TS-2,py+TS/2); ctx.stroke(); }
+    else if(ch==="c"){ ctx.fillStyle=P.detail.Xs; ctx.beginPath();
+      ctx.moveTo(px+TS/2,py+5); ctx.lineTo(px+TS-5,py+TS-5); ctx.lineTo(px+5,py+TS-5); ctx.closePath(); ctx.fill(); }
+    else if(ch==="P"){ ctx.fillStyle="#8A6B4A"; ctx.fillRect(px+5,py+9,TS-10,6); }
+    else if(ch==="D"||ch==="E"){ ctx.fillStyle=P.detail.Xs; ctx.fillRect(px+7,py+5,TS-14,TS-10); }
+    else if(ch==="g"){ ctx.fillStyle=P.detail.Bd+"66";
+      const h=(x*73856093^y*19349663)>>>0;
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(px+4+((h>>(i*5))%16), py+4+((h>>(i*5+7))%16), 1.3,0,7); ctx.fill(); } }
+    else if(ch==="O"){ ctx.strokeStyle=P.detail.Cn; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(px+3.5,py); ctx.lineTo(px+3.5,py+TS); ctx.moveTo(px+TS-3.5,py); ctx.lineTo(px+TS-3.5,py+TS); ctx.stroke(); }
+  }
+  // 도로 중앙선
+  ctx.strokeStyle=P.detail.Cn; ctx.setLineDash([6,7]); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,12.5*TS); ctx.lineTo(10*TS,12.5*TS); ctx.moveTo(12*TS,12.5*TS); ctx.lineTo(32*TS,12.5*TS); ctx.moveTo(34*TS,12.5*TS); ctx.lineTo(W*TS,12.5*TS); ctx.stroke();
+  ctx.setLineDash([]);
+  // 차량
+  for(const c of cars){
+    const bx=Math.round(c.x);
+    if(bx>=0&&bx<W&&grid[12][bx]==="O") continue; // 육교 아래는 가려짐
+    ctx.save();
+    ctx.translate(c.x*TS, c.y*TS);
+    ctx.fillStyle=`rgb(${c.col[0]},${c.col[1]},${c.col[2]})`;
+    ctx.beginPath(); ctx.roundRect(-0.55*TS,-0.26*TS,1.1*TS,0.52*TS,4); ctx.fill();
+    ctx.fillStyle="rgba(18,24,32,.6)";
+    ctx.fillRect((c.dir>0?0.06:-0.34)*TS,-0.17*TS,0.28*TS,0.34*TS);
+    ctx.restore();
+  }
+  // 신호등
+  {
+    const {carL,pedL}=lightCols();
+    for(const p of poles){
+      const px=p.x*TS, py=p.y*TS;
+      ctx.fillStyle="#262E38";
+      ctx.beginPath(); ctx.roundRect(px-4,py-9,8,18,3); ctx.fill();
+      ctx.fillStyle=`rgb(${carL[0]},${carL[1]},${carL[2]})`;
+      ctx.beginPath(); ctx.arc(px,py-4,2.7,0,7); ctx.fill();
+      ctx.fillStyle=`rgb(${pedL[0]},${pedL[1]},${pedL[2]})`;
+      ctx.beginPath(); ctx.arc(px,py+4,2.7,0,7); ctx.fill();
+    }
+  }
+  // 장소 라벨
+  ctx.fillStyle=P.ink2; ctx.font="600 11px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("도 서 관", 14.5*TS, 2.1*TS);
+  ctx.fillText("공원", 27.5*TS, 20.2*TS);
+  ctx.fillText("육교", 11*TS+16, 12.7*TS);
+  ctx.fillText("상가", 6.5*TS, 18.6*TS);
+  ctx.fillText("상가", 15*TS, 19.6*TS);
+  // 일반(기준) 경로 — 회색 점선
+  const n=routes.normal;
+  if(n && profile!=="normal"){
+    ctx.strokeStyle=P.ink2; ctx.lineWidth=2; ctx.setLineDash([5,5]); ctx.globalAlpha=.7;
+    ctx.beginPath();
+    n.path.forEach((p,i)=>{ const X=p.x*TS+TS/2, Y=p.y*TS+TS/2; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  }
+  // 현재 프로필 경로
+  const r=routes[profile];
+  if(r){
+    const acc = isDark()? "#3B87F0" : "#1668D9";
+    ctx.strokeStyle=acc; ctx.lineWidth=4; ctx.lineJoin="round"; ctx.lineCap="round";
+    ctx.setLineDash([9,6]); ctx.lineDashOffset = REDUCED?0:-t*14;
+    ctx.globalAlpha=.95;
+    ctx.beginPath();
+    r.path.forEach((p,i)=>{ const X=p.x*TS+TS/2, Y=p.y*TS+TS/2; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  }
+  // 제안 마커
+  if(suggestions) suggestions.forEach((s,i)=>{
+    for(const cl of s.group){
+      const cx=cl.cells.reduce((a,c)=>a+c.x,0)/cl.cells.length*TS+TS/2;
+      const cy=cl.cells.reduce((a,c)=>a+c.y,0)/cl.cells.length*TS+TS/2;
+      const pulse = REDUCED?0: (Math.sin(t*4+i)+1)*2.5;
+      ctx.strokeStyle="#E8A93D"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(cx,cy,10+pulse,0,7); ctx.stroke();
+      ctx.fillStyle="#E8A93D"; ctx.beginPath(); ctx.arc(cx,cy,8.5,0,7); ctx.fill();
+      ctx.fillStyle="#1A1104"; ctx.font="800 11px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(String(i+1),cx,cy+.5); ctx.textBaseline="alphabetic";
+    }
+  });
+  // 출발/도착 마커
+  const sx=start.x*TS+TS/2, sy=start.y*TS+TS/2, gx=goal.x*TS+TS/2, gy=goal.y*TS+TS/2;
+  ctx.fillStyle=P.ink; ctx.font="14px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("🏠", sx, sy+5);
+  ctx.fillText("🚩", gx, gy+2);
+  // 에이전트 + 시야각
+  ctx.save();
+  ctx.translate(agent.x*TS, agent.y*TS);
+  const acc = isDark()? "#3B87F0" : "#1668D9";
+  ctx.fillStyle=acc+"22";
+  ctx.beginPath(); ctx.moveTo(0,0);
+  ctx.arc(0,0,TS*3.2, agent.ang-0.58, agent.ang+0.58); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=acc; ctx.strokeStyle="#fff"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,0,6.5,0,7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle=acc; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(agent.ang)*11, Math.sin(agent.ang)*11); ctx.stroke();
+  ctx.restore();
+}
+
+// ── 카메라: 하이트필드 3D 렌더러 ──────────────────────────────
+// 모든 지형에 실제 높이가 있다(셀 단위, 1셀=1.5m):
+// 도로 -0.15(연석 턱), 인도 0, 도서관 바닥 +0.75, 육교 데크 +2.4
+// 계단은 층층이 단으로, 경사로는 매끄러운 슬로프로 렌더링되고
+// 카메라는 지면 높이를 따라 오르내린다.
+const FOV=1.15; // ≈66°
+let PROJ_W=(CAM_W/2)/Math.tan(FOV/2);
+// ── 신호등 · 차량 ─────────────────────────────────────────────
+const CYCLE=18, PED_START=11, PED_LEN=7; // 차량 9s → 황색 2s → 보행 7s
+const LIGHT={green:[63,207,119],red:[235,80,70],amber:[240,190,60],off:[45,52,60]};
+let worldT=0;
+function signalState(){
+  const ph=worldT%CYCLE;
+  return { state: ph<9?"car" : ph<PED_START?"amber" : "ped", ph };
+}
+function lightCols(){
+  const sig=signalState();
+  const carL = sig.state==="car"?LIGHT.green : sig.state==="amber"?LIGHT.amber : LIGHT.red;
+  const blinkOff = sig.state==="ped" && sig.ph>15.5 && (Math.floor(worldT*3)%2===0);
+  const pedL = sig.state==="ped" ? (blinkOff?LIGHT.off:LIGHT.green) : LIGHT.red;
+  return {carL, pedL, sig};
+}
+let poles=[], crossings=[];
+let cars=[
+  {x:3,  y:13.4, dir: 1, spd:3.4, col:[224,88,74]},
+  {x:15, y:13.4, dir: 1, spd:3.0, col:[96,146,222]},
+  {x:26, y:13.4, dir: 1, spd:3.7, col:[234,204,96]},
+  {x:36, y:11.6, dir:-1, spd:3.2, col:[186,192,202]},
+  {x:22, y:11.6, dir:-1, spd:3.6, col:[126,204,156]},
+  {x:8,  y:11.6, dir:-1, spd:2.9, col:[204,136,196]},
+];
+function agentOnX(){
+  const row=grid[agent.y|0];
+  return !!row && row[agent.x|0]==="X";
+}
+let yieldLogged=false;
+function updateCars(dt){
+  const sig=signalState();
+  const ped=agentOnX();
+  const mustStop = sig.state!=="car" || ped;
+  if(ped && sig.state==="car" && !yieldLogged){ yieldLogged=true; addLog("🚗 차량 정지 — 보행자 횡단 완료 대기","warn"); }
+  if(!ped) yieldLogged=false;
+  for(const c of cars){
+    let v=c.spd;
+    if(mustStop) for(const cr of crossings){
+      const line = c.dir>0? cr.minX-1.0 : cr.maxX+2.0;
+      const dist=(line-c.x)*c.dir;
+      if(dist>0.03&&dist<4) v=Math.min(v, Math.max(0,(dist-0.15)*1.6));
+    }
+    for(const o of cars){ // 앞차 간격 유지
+      if(o===c||o.y!==c.y) continue;
+      let d=(o.x-c.x)*c.dir; if(d<=0) d+=W+4;
+      if(d<1.5) v=0; else if(d<2.8) v=Math.min(v,(d-1.5)*2.5);
+    }
+    c.x+=c.dir*v*dt*TIME_SCALE;
+    if(c.x>W+2) c.x-=W+4;
+    if(c.x<-2) c.x+=W+4;
+  }
+}
+let baseH=null, slopeIdx=null, slopes=null, objT=null, railF=null;
+function buildHeights(){
+  baseH=new Float32Array(W*H); slopeIdx=new Int16Array(W*H).fill(-1);
+  objT=new Uint8Array(W*H); railF=new Uint8Array(W*H); slopes=[];
+  const at=(x,y)=>grid[y][x];
+  const solid=ch=>ch==="#"||ch==="T";
+  const sepa=ch=>ch==="S"||ch==="R"||ch==="D"||ch==="O";
+  // 1) 지면(0m) 영역: 지도 경계에서 flood — 계단/경사로/문/육교를 넘지 않고 닿는 곳
+  const out=new Uint8Array(W*H); const st=[];
+  for(let x=0;x<W;x++){ st.push([x,0],[x,H-1]); }
+  for(let y=0;y<H;y++){ st.push([0,y],[W-1,y]); }
+  while(st.length){
+    const c=st.pop(); const x=c[0],y=c[1];
+    if(x<0||y<0||x>=W||y>=H) continue;
+    const k=key(x,y); if(out[k]) continue;
+    const ch=at(x,y); if(solid(ch)||sepa(ch)) continue;
+    out[k]=1;
+    st.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+  // 2) 기본 높이
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const ch=at(x,y), k=key(x,y);
+    if(ch==="#") baseH[k]=3.2;
+    else if(ch==="O") baseH[k]=2.4;
+    else if(ch==="~"||ch==="X") baseH[k]=-0.15;
+    else if(ch==="S"||ch==="R"||ch==="c"||ch==="D"||ch==="T") baseH[k]=0;
+    else baseH[k]= out[k]?0:0.75; // 경계에서 못 닿는 실내 = 단상 위
+    if(ch==="T") objT[k]=1; else if(ch==="P") objT[k]=2;
+  }
+  // 3) 문(D): 인접한 실내 바닥 높이에 맞춤
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    if(at(x,y)!=="D") continue;
+    let h=0;
+    for(const dd of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dd[0], ny=y+dd[1];
+      if(nx<0||ny<0||nx>=W||ny>=H) continue;
+      const nc=at(nx,ny);
+      if(!solid(nc)&&!sepa(nc)) h=Math.max(h,baseH[key(nx,ny)]);
+    }
+    baseH[key(x,y)]=h;
+  }
+  // 4) 경사체(계단 S·경사로 R·턱낮춤 c): 클러스터 양끝 높이로 축과 기울기 결정
+  for(const cl of findClusters(grid,["S","R","c"])){
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    for(const c of cl.cells){minX=Math.min(minX,c.x);maxX=Math.max(maxX,c.x);minY=Math.min(minY,c.y);maxY=Math.max(maxY,c.y);}
+    const endH=(cells)=>{ let s=0,n=0;
+      for(const p of cells){ const x=p[0],y=p[1];
+        if(x<0||y<0||x>=W||y>=H) continue; const ch=at(x,y);
+        if(solid(ch)||ch==="S"||ch==="R"||ch==="c") continue; s+=baseH[key(x,y)]; n++; }
+      return n? s/n : null; };
+    const xLo=endH(cl.cells.filter(c=>c.x===minX).map(c=>[minX-1,c.y]));
+    const xHi=endH(cl.cells.filter(c=>c.x===maxX).map(c=>[maxX+1,c.y]));
+    const yLo=endH(cl.cells.filter(c=>c.y===minY).map(c=>[c.x,minY-1]));
+    const yHi=endH(cl.cells.filter(c=>c.y===maxY).map(c=>[c.x,maxY+1]));
+    const dx=(xLo!==null&&xHi!==null)?Math.abs(xHi-xLo):-1;
+    const dy=(yLo!==null&&yHi!==null)?Math.abs(yHi-yLo):-1;
+    let axis,h0,h1,c0,c1;
+    if(dy>=dx&&dy>=0){axis=1;h0=yLo;h1=yHi;c0=minY;c1=maxY+1;}
+    else if(dx>=0){axis=0;h0=xLo;h1=xHi;c0=minX;c1=maxX+1;}
+    else {axis=0;h0=0;h1=0;c0=minX;c1=maxX+1;}
+    const steps=cl.ch==="S"? Math.max(3,Math.round(Math.abs(h1-h0)/0.16)) : 0;
+    const si=slopes.length;
+    slopes.push({axis,h0,h1,c0,c1,steps});
+    for(const c of cl.cells) slopeIdx[key(c.x,c.y)]=si;
+  }
+  // 5) 난간: 육교 데크·경사로의 낭떠러지 쪽 가장자리
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const ch=at(x,y); if(ch!=="O"&&ch!=="R") continue;
+    const k=key(x,y);
+    const s=slopeIdx[k]>=0? slopes[slopeIdx[k]] : null;
+    const myTop = ch==="O"? 2.4 : (s? Math.max(s.h0,s.h1) : 0);
+    const dirs=[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]; // N E S W
+    for(const dd of dirs){
+      const nx=x+dd[0], ny=y+dd[1], bit=dd[2];
+      if(nx<0||ny<0||nx>=W||ny>=H){ railF[k]|=bit; continue; }
+      const nc=at(nx,ny);
+      if(nc===ch||nc==="S"||nc==="D") continue;
+      if(ch==="R"&&s){ // 경사 진행 방향(입출구)은 개방
+        if((s.axis===0&&dd[1]===0)||(s.axis===1&&dd[0]===0)) continue;
+      }
+      if(baseH[key(nx,ny)] < myTop-0.45) railF[k]|=bit;
+    }
+  }
+  // 6) 횡단보도마다 신호등 기둥 2개 + 차량 정지선
+  poles=[]; crossings=[];
+  for(const cl of findClusters(grid,["X"])){
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    for(const c of cl.cells){minX=Math.min(minX,c.x);maxX=Math.max(maxX,c.x);minY=Math.min(minY,c.y);maxY=Math.max(maxY,c.y);}
+    crossings.push({minX,maxX,minY,maxY});
+    poles.push({x:minX-0.3,y:minY-0.3},{x:maxX+1.3,y:maxY+1.3});
+  }
+}
+let _surf=0; // heightAt 부수 출력: 0 바닥/지형, 1 나무, 2 벤치, 3 난간, 4 깃대, 5 차량, 6 신호등
+let _carCol=null;
+function heightAt(wx,wy,noObj){
+  _surf=0;
+  const cx=wx|0, cy=wy|0;
+  if(cx<0||cy<0||cx>=W||cy>=H) return 0;
+  const k=key(cx,cy);
+  let h;
+  const si=slopeIdx[k];
+  if(si>=0){
+    const s=slopes[si];
+    let f=((s.axis? wy:wx)-s.c0)/(s.c1-s.c0);
+    f=f<0?0:f>1?1:f;
+    if(s.steps){ const q=Math.min(s.steps-1,Math.floor(f*s.steps)); f=(q+0.5)/s.steps; }
+    h=s.h0+(s.h1-s.h0)*f;
+  } else h=baseH[k];
+  if(noObj) return h;
+  const fx=wx-cx, fy=wy-cy;
+  const o=objT[k];
+  if(o===1){ const dx=fx-.5, dy=fy-.5; if(dx*dx+dy*dy<0.145){ _surf=1; return 2.1; } }
+  else if(o===2){ if(Math.abs(fx-.5)<0.32&&Math.abs(fy-.5)<0.16){ _surf=2; return h+0.45; } }
+  // 차량: 도로 위 복셀 박스(차체 + 캐빈) — 육교 데크 등 고가 지형 위엔 없음
+  if(h<0.5) for(let i=0;i<cars.length;i++){
+    const c=cars[i];
+    const dy=wy-c.y;
+    if(dy>-0.29&&dy<0.29){
+      const dx=wx-c.x;
+      if(dx>-0.62&&dx<0.62){
+        _surf=5; _carCol=c.col;
+        return h+((dx>-0.3&&dx<0.3)?0.62:0.45);
+      }
+    }
+  }
+  // 신호등 기둥
+  for(let i=0;i<poles.length;i++){
+    const p=poles[i];
+    const dx=wx-p.x, dy=wy-p.y;
+    if(dx*dx+dy*dy<0.011){ _surf=6; return h+2.0; }
+  }
+  const rf=railF[k];
+  if(rf){
+    if(((rf&1)&&fy<0.08)||((rf&4)&&fy>0.92)||((rf&8)&&fx<0.08)||((rf&2)&&fx>0.92)){ _surf=3; return h+0.55; }
+  }
+  if(cx===goal.x&&cy===goal.y){ const dx=fx-.5, dy=fy-.5; if(dx*dx+dy*dy<0.006){ _surf=4; return h+1.5; } }
+  return h;
+}
+// 걸음 모션: [보폭(m), 흔들림 진폭] — 절뚝임은 비대칭 리듬
+const GAIT={normal:[.65,.02],sprain:[.5,.05],crutch:[.95,.07],scooter:[1.3,.012],wheel:[1.6,.009]};
+let camG=0, bobPhase=0;
+function drawCam(t,dt){
+  const P=pal();
+  const d=camBuf.data;
+  // 카메라 높이 = 지면 추적 + 시점 높이 + 걸음 흔들림
+  const gT=heightAt(agent.x,agent.y,true);
+  camG+=(gT-camG)*Math.min(1,(dt||0.016)*9);
+  const bob=(playing&&!REDUCED&&resting<=0)? Math.sin(bobPhase)*(1+0.45*Math.sin(bobPhase*0.5))*GAIT[profile][1] : 0;
+  const camZ=camG+PROFILES[profile].eyeH+bob;
+  const dirX=Math.cos(agent.ang), dirY=Math.sin(agent.ang);
+  const tanF=Math.tan(FOV/2);
+  const plX=-dirY*tanF, plY=dirX*tanF;
+  const horizon=CAM_H/2;
+  const r=routes[profile];
+  const pathIdx=new Map();
+  if(r) r.path.forEach((p,i)=>{ const k=key(p.x,p.y); if(!pathIdx.has(k)) pathIdx.set(k,i); });
+  const MAXD=26;
+  const S0=P.sky0, S1=P.sky1;
+  const {carL,pedL}=lightCols();
+  for(let x=0;x<CAM_W;x++){
+    const cX=2*x/CAM_W-1;
+    const rdX=dirX+plX*cX, rdY=dirY+plY*cX;
+    let ybuf=CAM_H;
+    let lastH=camG;
+    let tm=0.14;
+    while(tm<MAXD&&ybuf>0){
+      tm+=0.02+tm*0.014;
+      const wx=agent.x+rdX*tm, wy=agent.y+rdY*tm;
+      const cx=wx|0, cy=wy|0;
+      let h, ch;
+      if(cx<0||cy<0||cx>=W||cy>=H){ h=0; ch="."; _surf=0; }
+      else { h=heightAt(wx,wy,false); ch=grid[cy][cx]; }
+      const surf=_surf;
+      let sy=(horizon-PROJ_W*(h-camZ)/tm)|0;
+      if(sy<0) sy=0;
+      if(sy<ybuf){
+        const fog=Math.min(1,(tm/MAXD)*(tm/MAXD)*1.15);
+        const jump=h-lastH;
+        let R,G,B, face=0, tlight=0;
+        if(surf===1){ R=P.wallT[0];G=P.wallT[1];B=P.wallT[2]; }
+        else if(surf===2){ R=P.bench[0];G=P.bench[1];B=P.bench[2]; }
+        else if(surf===3){ R=P.rail[0];G=P.rail[1];B=P.rail[2]; }
+        else if(surf===4){ R=P.pole[0];G=P.pole[1];B=P.pole[2]; }
+        else if(surf===5){ R=_carCol[0];G=_carCol[1];B=_carCol[2]; }
+        else if(surf===6){ tlight=1; R=62;G=70;B=80; }
+        else if(ch==="#"){ face=1; R=P.wall[0];G=P.wall[1];B=P.wall[2]; }
+        else if(jump>0.12){ // 지형 단면: 연석·계단 챌면·단상 옆면
+          const c=P.floor[ch]||P.floor["."];
+          R=c[0]*.5; G=c[1]*.5; B=c[2]*.5;
+        } else {
+          const c=P.floor[ch]||P.floor["."];
+          R=c[0];G=c[1];B=c[2];
+          const fx=wx-cx, fy=wy-cy;
+          if(ch==="X"){ if((wy*2)%1<0.5){ R=P.zebra[0];G=P.zebra[1];B=P.zebra[2]; } }
+          else if(ch==="B"){ if(((fx*4)%1>.3&&(fx*4)%1<.7)&&((fy*4)%1>.3&&(fy*4)%1<.7)){ R*=.55;G*=.55;B*=.55; } }
+          else if(ch==="g"){ const hsh=((cx*7+cy*13+((fx*5)|0)*31+((fy*5)|0)*17)%7); if(hsh<2){R*=.8;G*=.8;B*=.8;} }
+          else if(ch==="~"){ if(Math.abs(wy-12.5)<.08&&((wx*1.2)%1<.55)){ R+=60;G+=60;B+=60; } }
+          if(cx===goal.x&&cy===goal.y){ const rr=Math.hypot(fx-.5,fy-.5); if((rr*4)%1<.45){ R=240;G=200;B=60; } }
+          const pi=pathIdx.get(key(cx,cy));
+          if(pi!==undefined && pi>=agent.idx-1){
+            let a=.42;
+            if(!REDUCED && ((pi*.35 - t*1.6)%1+1)%1<.3) a=.72;
+            R=R*(1-a)+P.ar[0]*a; G=G*(1-a)+P.ar[1]*a; B=B*(1-a)+P.ar[2]*a;
+          }
+        }
+        const u=wx+wy;
+        for(let y=sy;y<ybuf;y++){
+          let rr=R, gg=G, bb=B;
+          if(face){ // 건물 벽: 층·창문 패턴
+            const hp=camZ+(horizon-y)*tm/PROJ_W;
+            const fl=(hp-0.35)/0.95;
+            if(fl>0&&(fl%1)>0.3&&(fl%1)<0.8&&((u*1.6)%1)>0.3){
+              const lit=((cx*31+cy*57+(fl|0)*13+((u*1.6)|0)*7)%10)<3;
+              const wc=lit?P.winLit:P.win;
+              rr=wc[0];gg=wc[1];bb=wc[2];
+            } else {
+              const sh=.75+((u*1.6)%1)*.1;
+              rr=R*sh;gg=G*sh;bb=B*sh;
+            }
+          } else if(tlight){ // 신호등: 높이 구간별 발광 (위=차량등, 아래=보행등)
+            const hp=camZ+(horizon-y)*tm/PROJ_W;
+            if(hp>1.5&&hp<1.95){ rr=carL[0];gg=carL[1];bb=carL[2]; }
+            else if(hp>0.95&&hp<1.3){ rr=pedL[0];gg=pedL[1];bb=pedL[2]; }
+          }
+          rr=rr*(1-fog)+S1[0]*fog; gg=gg*(1-fog)+S1[1]*fog; bb=bb*(1-fog)+S1[2]*fog;
+          const o=(y*CAM_W+x)*4; d[o]=rr;d[o+1]=gg;d[o+2]=bb;d[o+3]=255;
+        }
+        ybuf=sy;
+      }
+      if(h>lastH) lastH=h;
+    }
+    // 하늘
+    for(let y=0;y<ybuf;y++){
+      let f=y/horizon; if(f>1)f=1;
+      const o=(y*CAM_W+x)*4;
+      d[o]=S0[0]+(S1[0]-S0[0])*f; d[o+1]=S0[1]+(S1[1]-S0[1])*f; d[o+2]=S0[2]+(S1[2]-S0[2])*f; d[o+3]=255;
+    }
+  }
+  camCtx.putImageData(camBuf,0,0);
+}
+
+// ── 전방 감지 (HUD 칩 + 로그) ────────────────────────────────
+const NOTABLE={S:"계단",C:"연석 턱",c:"턱 낮춤 연석",R:"경사로",X:"횡단보도",B:"점자블록",g:"자갈 노면"};
+const EVENT_MSG={
+  S:(b)=>b?"계단 감지 — 통행 불가, 우회 경로 유지":"계단 감지 — 난간 잡고 한 칸씩, 천천히",
+  C:(b)=>b?"연석 턱(15cm) 감지 — 진입 불가":"연석 턱 감지 — 발 디딤 주의",
+  c:()=>"턱 낮춤 연석 확인 — 진입 가능",
+  R:()=>"경사로 확인 — 기울기 4.8°, 목발은 속도 줄이기",
+  X:()=>"횡단보도 진입 — 보행 신호 여유 확인",
+  B:()=>"점자블록 구간 — 표면 요철 주의",
+  g:()=>"자갈 노면 — 목발 끝 미끄러짐 주의",
+};
+let clusterIdMap=null;
+function rebuildClusterIds(){
+  clusterIdMap=new Map();
+  findClusters(grid,Object.keys(NOTABLE)).forEach((cl,i)=>{
+    for(const c of cl.cells) clusterIdMap.set(key(c.x,c.y), cl.ch+i);
+  });
+  buildHeights(); // 지형이 바뀌면 3D 높이맵도 재계산
+}
+function scanAhead(){
+  const cost=PROFILES[profile].cost;
+  const found=new Map(); // ch -> {dist, cid}
+  for(let dy=-7;dy<=7;dy++) for(let dx=-7;dx<=7;dx++){
+    const cx=(agent.x|0)+dx, cy=(agent.y|0)+dy;
+    if(cx<0||cy<0||cx>=W||cy>=H) continue;
+    const ch=grid[cy][cx]; if(!NOTABLE[ch]) continue;
+    const vx=cx+.5-agent.x, vy=cy+.5-agent.y;
+    const dist=Math.hypot(vx,vy); if(dist>7||dist<0.01) continue;
+    let ang=Math.atan2(vy,vx)-agent.ang;
+    ang=((ang+Math.PI*3)%(Math.PI*2))-Math.PI;
+    if(Math.abs(ang)>FOV/2+.25) continue;
+    if(!found.has(ch)||dist<found.get(ch).dist)
+      found.set(ch,{dist, cid:clusterIdMap.get(key(cx,cy))});
+  }
+  // HUD 칩
+  const chips=[...found.entries()].sort((a,b)=>a[1].dist-b[1].dist).slice(0,4);
+  $("camChips").innerHTML=chips.map(([ch,v])=>{
+    const m=cost[ch]===undefined?1:cost[ch];
+    const cls=!isFinite(m)?"danger":(m>=2?"warn":"");
+    const conf=(93+((ch.charCodeAt(0)*7)%5)+Math.sin(simT*1.3+ch.charCodeAt(0))*1.5).toFixed(1);
+    return `<span class="dchip ${cls}">${NOTABLE[ch]} · ${(v.dist*CELL_M).toFixed(1)}m <span class="pct">${conf}%</span></span>`;
+  }).join("");
+  // 상태 필
+  // 고도·노면 HUD
+  if(baseH){
+    const gNow=heightAt(agent.x,agent.y,true);
+    $("camAlt").textContent="고도 "+(gNow>=0.005?"+":"")+(gNow*CELL_M).toFixed(1)+"m";
+    const uc=grid[agent.y|0]&&grid[agent.y|0][agent.x|0];
+    $("camSurf").textContent="노면: "+((uc&&TERRAIN[uc])?TERRAIN[uc].name:"–");
+  }
+  const danger=[...found.keys()].some(ch=>!isFinite(cost[ch]===undefined?1:cost[ch]));
+  const pill=$("camPill");
+  if(waitingSignal){
+    const sig=signalState();
+    const wait=Math.ceil(sig.ph<PED_START? PED_START-sig.ph : CYCLE-sig.ph+PED_START);
+    pill.textContent=`🚦 횡단 신호 대기 ${wait}s`;
+    pill.className="campill alert";
+  } else {
+    pill.textContent = arrived? "도착 완료 🎉" : danger? "⚠ 전방 장벽 — 우회 중" : "경로 확보";
+    pill.className = "campill"+(danger&&!arrived?" alert":"");
+  }
+  // 이벤트 로그
+  for(const [ch,v] of found){
+    if(v.dist>5.5) continue;
+    const evk=ch+":"+v.cid;
+    if(seenEvents.has(evk)) continue;
+    seenEvents.add(evk);
+    const m=cost[ch]===undefined?1:cost[ch];
+    const blocked=!isFinite(m);
+    const conf=(93+((ch.charCodeAt(0)*13)%6)).toFixed(0);
+    addLog(`전방 ${(v.dist*CELL_M).toFixed(1)}m · ${EVENT_MSG[ch](blocked)} (${conf}%)`, blocked?"bad":(m>=2?"warn":"ok"));
+  }
+}
+
+// ── 주행 루프 ─────────────────────────────────────────────────
+$("playBtn").onclick=()=>{
+  const r=routes[profile];
+  if(!r){ addLog("경로가 없어 주행할 수 없어요","bad"); return; }
+  if(arrived) resetRun();
+  playing=!playing;
+  $("playBtn").textContent = playing? "⏸ 일시정지":"▶ 경로 주행";
+  if(playing) addLog(`주행 시작 (${TIME_SCALE}배속) — ${PROFILES[profile].emoji} ${PROFILES[profile].label}`,"acc");
+};
+function angLerp(a,b,t){ let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI; return a+d*Math.min(1,t); }
+function stepAgent(dt){
+  const r=routes[profile]; if(!r||r.path.length<2) return;
+  // 횡단보도 진입 직전이면 보행 신호 확인
+  if(agent.idx<r.path.length-1){
+    const cur=r.path[agent.idx], nxt=r.path[agent.idx+1];
+    if(grid[nxt.y][nxt.x]==="X" && grid[cur.y][cur.x]!=="X"){
+      const sig=signalState();
+      const canGo = sig.state==="ped" && sig.ph<15.5; // 점멸 시작 전에만 진입
+      if(!canGo){
+        if(!waitingSignal){ waitingSignal=true; addLog("🚦 적신호 — 횡단보도 앞 대기","warn"); }
+        return;
+      }
+      if(waitingSignal){
+        waitingSignal=false;
+        addLog("🟢 보행 신호 — 횡단 시작","ok");
+        const ct=(5*CELL_M)/PROFILES[profile].speed;
+        if(ct>PED_LEN) addLog(`⚠ 보행 신호 ${PED_LEN}초, ${PROFILES[profile].label} 횡단엔 ${ct.toFixed(0)}초 — 신호가 짧아요 (차들이 기다려 줍니다)`,"bad");
+      }
+    } else if(waitingSignal) waitingSignal=false;
+  }
+  const speedCell=PROFILES[profile].speed/CELL_M*TIME_SCALE;
+  let remain=speedCell*dt;
+  while(remain>0 && agent.idx<r.path.length-1){
+    const a=r.path[agent.idx], b=r.path[agent.idx+1];
+    const segLen=Math.hypot(b.x-a.x,b.y-a.y);
+    const left=segLen-agent.s;
+    const tgt=Math.atan2(b.y-a.y,b.x-a.x);
+    agent.ang=angLerp(agent.ang,tgt,dt*5);
+    if(remain<left){ agent.s+=remain; remain=0; }
+    else{ remain-=left; agent.idx++; agent.s=0; }
+    const a2=r.path[agent.idx], b2=r.path[Math.min(agent.idx+1,r.path.length-1)];
+    const sl=Math.hypot(b2.x-a2.x,b2.y-a2.y)||1;
+    const f=agent.idx>=r.path.length-1?0:agent.s/sl;
+    agent.x=a2.x+.5+(b2.x-a2.x)*f; agent.y=a2.y+.5+(b2.y-a2.y)*f;
+  }
+  if(agent.idx>=r.path.length-1){
+    playing=false; arrived=true;
+    $("playBtn").textContent="↺ 다시 주행";
+    addLog(`🎉 목적지 도착 — 총 ${Math.round(r.meters)} m, ${fmtT(simT)} 경과 · 최종 피로도 ${Math.round(fatigue)}%`,"acc");
+  }
+}
+function stepFatigue(dt){
+  if(waitingSignal) return; // 서서 기다리는 동안은 피로 없음
+  const p=PROFILES[profile];
+  const cx=agent.x|0, cy=agent.y|0;
+  const m0=p.cost[grid[cy]?.[cx]] ?? 1;
+  const m=isFinite(m0)?m0:1;
+  const movedM=p.speed*dt*TIME_SCALE;
+  fatigue=Math.min(100, fatigue + movedM*m*p.fat);
+  // 벤치 휴식
+  for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+    const bx=cx+dx, by=cy+dy;
+    if(bx<0||by<0||bx>=W||by>=H||grid[by][bx]!=="P") continue;
+    if(Math.hypot(bx+.5-agent.x,by+.5-agent.y)>0.9) continue;
+    const bk=key(bx,by);
+    if(restedBenches.has(bk)||fatigue<25) continue;
+    restedBenches.add(bk);
+    fatigue=Math.max(0,fatigue-65); fatWarned=false; resting=1.0;
+    addLog("🪑 벤치에서 잠깐 휴식 — 피로 회복","ok");
+  }
+  if(fatigue>82&&!fatWarned){ fatWarned=true; addLog("⚠ 피로 한계 접근 — 가까운 쉼터 경유를 권장","warn"); }
+  if(fatigue<50) fatWarned=false;
+}
+function drawFatigue(){
+  const f=$("fatFill");
+  f.style.width=fatigue.toFixed(0)+"%";
+  f.style.background = fatigue>80? "var(--danger)" : fatigue>50? "var(--warn)" : "var(--good)";
+  $("fatPct").textContent=Math.round(fatigue)+"%";
+}
+let lastT=null, scanAcc=0, lastPalDark=null;
+function frame(ts){
+  const t=ts/1000;
+  if(lastT===null) lastT=t;
+  const dt=Math.min(.1,t-lastT); lastT=t;
+  if(lastPalDark!==isDark()){ lastPalDark=isDark(); buildLegend(); syncPalette(); mapDirty=true; }
+  worldT+=dt*TIME_SCALE; // 신호등·차량은 항상 흐른다
+  if(!REDUCED) updateCars(dt);
+  if(playing){
+    simT+=dt*TIME_SCALE;
+    if(resting>0){ resting-=dt; }
+    else {
+      stepAgent(dt); stepFatigue(dt);
+      bobPhase+=dt*TIME_SCALE*PROFILES[profile].speed/GAIT[profile][0]*6.283;
+    }
+    drawFatigue();
+  }
+  scanAcc+=dt;
+  if(scanAcc>0.25){ scanAcc=0; scanAhead(); }
+  if(playing || !REDUCED || mapDirty){ drawMap(t); drawCam(t,dt); mapDirty=false; }
+  requestAnimationFrame(frame);
+}
+
+// ── 지도 상호작용 ────────────────────────────────────────────
+function cellFromEvent(e){
+  const rect=mapCv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-rect.left)/rect.width*W);
+  const y=Math.floor((e.clientY-rect.top)/rect.height*H);
+  if(x<0||y<0||x>=W||y>=H) return null;
+  return {x,y};
+}
+mapCv.addEventListener("mousemove",e=>{
+  const c=cellFromEvent(e); if(!c){tooltip.style.display="none";return;}
+  if(painting&&editMode){ paint(c); }
+  const ch=grid[c.y][c.x];
+  const m=PROFILES[profile].cost[ch]; const mm=m===undefined?1:m;
+  tooltip.style.display="block";
+  tooltip.innerHTML=`<b>${TERRAIN[ch].name}</b> <span class="tc">· ${PROFILES[profile].label}: ${isFinite(mm)? "비용 ×"+mm : "통행 불가 ⛔"}</span>`;
+  const rect=mapCv.getBoundingClientRect();
+  tooltip.style.left=Math.min(rect.width-150,(e.clientX-rect.left+14))+"px";
+  tooltip.style.top=(e.clientY-rect.top+10)+"px";
+});
+mapCv.addEventListener("mouseleave",()=>{tooltip.style.display="none";painting=false;});
+mapCv.addEventListener("mousedown",e=>{
+  const c=cellFromEvent(e); if(!c) return;
+  if(armSet){
+    const ch=grid[c.y][c.x];
+    const ok=isFinite(PROFILES.normal.cost[ch]===undefined?1:PROFILES.normal.cost[ch]);
+    if(!ok){ addLog("거기는 지형상 설 수 없어요","warn"); return; }
+    if(armSet==="start") start={...c}; else goal={...c};
+    addLog((armSet==="start"?"🏠 출발지":"🚩 도착지")+" 변경 → ("+c.x+", "+c.y+")");
+    armSet=null; syncPalette(); suggestions=null; $("suggest").hidden=true;
+    recompute(); return;
+  }
+  if(editMode){ painting=true; paint(c); return; }
+  // 보기 모드: 클릭 = 도착지
+  const ch=grid[c.y][c.x];
+  const ok=isFinite(PROFILES.normal.cost[ch]===undefined?1:PROFILES.normal.cost[ch]);
+  if(!ok) return;
+  goal={...c};
+  suggestions=null; $("suggest").hidden=true;
+  addLog("🚩 도착지 변경 → ("+c.x+", "+c.y+")");
+  recompute();
+});
+window.addEventListener("mouseup",()=>{ if(painting){ painting=false; afterPaint(); } });
+let paintDirty=false;
+function paint(c){
+  if((c.x===start.x&&c.y===start.y)||(c.x===goal.x&&c.y===goal.y)) return;
+  if(grid[c.y][c.x]===brush) return;
+  grid[c.y][c.x]=brush; paintDirty=true; mapDirty=true;
+}
+function afterPaint(){
+  if(!paintDirty) return; paintDirty=false;
+  rebuildClusterIds(); suggestions=null; $("suggest").hidden=true;
+  recompute(true);
+}
+$("editBtn").onclick=()=>{
+  editMode=!editMode;
+  $("editBtn").setAttribute("aria-pressed",String(editMode));
+  $("palettebar").hidden=!editMode;
+  mapCv.style.cursor=editMode?"cell":"crosshair";
+  if(editMode) addLog("편집 모드 — 지형을 클릭/드래그로 칠하세요","warn");
+};
+$("setStartBtn").onclick=()=>{ armSet=armSet==="start"?null:"start"; syncPalette(); };
+$("setGoalBtn").onclick=()=>{ armSet=armSet==="goal"?null:"goal"; syncPalette(); };
+$("resetBtn").onclick=()=>{
+  const p=parseMap(MAP_SRC); grid=p.grid; start=p.start; goal=p.goal;
+  rebuildClusterIds(); suggestions=null; $("suggest").hidden=true;
+  addLog("지도 초기화","warn"); recompute();
+};
+// ── 카메라 확대 보기 ─────────────────────────────────────────
+const camWrapEl=document.querySelector(".camwrap");
+const camHomeParent=camWrapEl.parentElement;
+const camHomeNext=camWrapEl.nextElementSibling;
+function setCamRes(w,h){
+  CAM_W=w; CAM_H=h;
+  camCv.width=w; camCv.height=h;
+  camBuf=new ImageData(w,h);
+  PROJ_W=(w/2)/Math.tan(FOV/2);
+  mapDirty=true;
+}
+function openZoom(){
+  if(!$("camOverlay").hidden) return;
+  $("camOverlay").hidden=false;
+  $("ovSlot").appendChild(camWrapEl);
+  setCamRes(640,400);
+}
+function closeZoom(){
+  if($("camOverlay").hidden) return;
+  $("camOverlay").hidden=true;
+  camHomeParent.insertBefore(camWrapEl,camHomeNext);
+  setCamRes(320,200);
+}
+$("camZoom").onclick=openZoom;
+$("camClose").onclick=closeZoom;
+camCv.addEventListener("click",()=>{ if($("camOverlay").hidden) openZoom(); });
+$("camOverlay").addEventListener("click",e=>{ if(e.target.id==="camOverlay") closeZoom(); });
+window.addEventListener("keydown",e=>{
+  if(e.code==="Space"&&e.target===document.body){ e.preventDefault(); $("playBtn").click(); }
+  if(e.code==="Escape") closeZoom();
+});
+window.addEventListener("resize",()=>{ mapDirty=true; });
+
+// ── 시작 ──────────────────────────────────────────────────────
+setupMapCanvas();
+buildLegend(); syncPalette();
+rebuildClusterIds();
+addLog("길동무 시작 — 보행 부상자 모드 · 전방 카메라 노면 인식 활성","acc");
+recompute();
+requestAnimationFrame(frame);
+</script>
